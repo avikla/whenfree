@@ -216,26 +216,28 @@ clasp push --force && clasp deploy --deploymentId AKfycby8owVTRjHWRZOO3EjcXk4lB4
 No Firebase CLI configured in this project — deploy via `gcloud`, one command per function (all four share `functions/` as source; only `--entry-point` differs). Each deploy triggers a Cloud Build that runs `npm install` from `functions/package.json` automatically — no manual install step needed before deploying. Redeploy **every** function that shares `functions/index.js` whenever that file changes, not just the one you're adding/fixing.
 
 ```powershell
-gcloud functions deploy sendMail --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy sendMail --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=sendMail `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy storeCreatorEmail --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy storeCreatorEmail --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=storeCreatorEmail `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy notifyOrganizer --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy notifyOrganizer --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=notifyOrganizer `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy dailyReport --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy dailyReport --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --no-allow-unauthenticated --source=functions/ --entry-point=dailyReport `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,HEALTHCHECK_PING_URL=healthcheck-ping-url:latest' `
   --max-instances=2 --project=meteor-meet
 ```
+
+**Runtime gotcha:** Google retires Node runtimes. A retired one keeps running but rejects every redeploy (`nodejs20` did this in 2026-12). If a deploy says "not a supported runtime", run `gcloud functions runtimes list --region=us-central1`, then update the `--runtime` flags here, the `deploy-functions` skill, and `engines` in `functions/package.json` + lockfile.
 
 `--allow-unauthenticated` is required for `sendMail`/`storeCreatorEmail`/`notifyOrganizer` since real browsers call them directly — the `X-WhenFree-Key` header check inside each is the actual gate, not IAM. `dailyReport` is the odd one out: it's deployed `--no-allow-unauthenticated` since its only legitimate caller is Cloud Scheduler, so IAM/OIDC is the gate instead (see Daily DB Report below). All four run as `935791631512-compute@developer.gserviceaccount.com` (the default compute service account, which holds project-level `roles/editor` — confirmed sufficient for Firestore Admin SDK access and Cloud Monitoring reads; no extra IAM binding needed for any of the four functions' data access).
 

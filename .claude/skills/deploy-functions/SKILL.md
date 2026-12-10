@@ -19,22 +19,22 @@ All four functions share one source file, `functions/index.js`. Any change to th
 Run from the repo root in PowerShell. Each deploy triggers a Cloud Build that runs `npm install` from `functions/package.json` automatically.
 
 ```powershell
-gcloud functions deploy sendMail --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy sendMail --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=sendMail `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy storeCreatorEmail --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy storeCreatorEmail --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=storeCreatorEmail `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy notifyOrganizer --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy notifyOrganizer --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --allow-unauthenticated --source=functions/ --entry-point=notifyOrganizer `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,WHENFREE_MAIL_KEY=whenfree-mail-key:latest' `
   --max-instances=5 --project=meteor-meet
 
-gcloud functions deploy dailyReport --gen2 --runtime=nodejs20 --region=us-central1 `
+gcloud functions deploy dailyReport --gen2 --runtime=nodejs24 --region=us-central1 `
   --trigger-http --no-allow-unauthenticated --source=functions/ --entry-point=dailyReport `
   --set-secrets='ZEPTO_API_KEY=zepto-api-key:latest,HEALTHCHECK_PING_URL=healthcheck-ping-url:latest' `
   --max-instances=2 --project=meteor-meet
