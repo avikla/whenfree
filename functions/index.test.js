@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkAuth, buildZeptoPayload, parseRequestBody, EMAIL_RE, getYesterdayWindow_, fmtNum_, fmtBytes_ } = require('./index.js');
+const { checkAuth, buildZeptoPayload, parseRequestBody, EMAIL_RE, getYesterdayWindow_, buildReportEmailHtml_, fmtNum_, fmtBytes_ } = require('./index.js');
 
 test('parseRequestBody parses a raw JSON string body (text/plain content-type)', () => {
   const req = { body: '{"to_email":"a@example.com","event_name":"Test"}' };
@@ -111,4 +111,12 @@ test('fmtBytes_ picks the right unit at each boundary', () => {
   assert.equal(fmtBytes_(2048), '2 KB');
   assert.equal(fmtBytes_(5 * 1024 * 1024), '5.0 MB');
   assert.equal(fmtBytes_(1.5 * 1024 * 1024 * 1024), '1.50 GB');
+});
+
+test('daily report email fits a phone: no fixed pixel widths, pills cannot wrap', () => {
+  const html = buildReportEmailHtml_({ eventCount: 143, newEvents: 0, reads: 1, writes: 1, deletes: 1, storage: 1, dateLabel: 'Wed, 9 Dec 2026' });
+  assert.doesNotMatch(html, /\swidth="\d+"/, 'fixed-width tables overflow phone screens in the Gmail app');
+  const pills = html.match(/<(a|span)\b[^>]*border-radius:100px[^>]*>/g) || [];
+  assert.ok(pills.length > 0, 'expected at least one pill button');
+  pills.forEach((p) => assert.match(p, /white-space:nowrap/, `pill can split across lines: ${p}`));
 });

@@ -374,29 +374,46 @@ function statusColor_(pct) {
   return '#00C281';
 }
 
+// Email layout rules: fluid width (100% + max-width), no fixed pixel widths and
+// no media queries (Gmail only honours them for some accounts). Anything with a
+// pill background must be inline-block + nowrap or it splits when text wraps.
 function statCard_(label, displayValue, limitLabel, pct) {
   const color = statusColor_(pct);
   const barPct = Math.min(pct * 100, 100).toFixed(1);
-  return `<td style="width:50%;padding:6px;" valign="top">
-    <div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:16px 18px;">
-      <div style="font-size:12px;color:#3E5750;font-weight:500;margin-bottom:6px;">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:5px;vertical-align:middle;"></span>
-        ${label}
+  return `<td width="50%" style="padding:4px;" valign="top">
+    <div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:14px;">
+      <div style="font-size:13px;color:#3E5750;font-weight:500;margin-bottom:6px;">${label}</div>
+      <div style="font-size:24px;font-weight:700;color:#0B2018;line-height:1.1;white-space:nowrap;">${displayValue}</div>
+      <div style="background:#D6EDE4;border-radius:100px;height:6px;overflow:hidden;margin:12px 0 6px;">
+        <div style="width:${barPct}%;background:${color};height:6px;border-radius:100px;"></div>
       </div>
-      <div style="font-size:26px;font-weight:700;color:#0B2018;line-height:1;">
-        ${displayValue}<span style="font-size:13px;color:#7E988F;font-weight:400;margin-left:2px;">/ ${limitLabel}</span>
-      </div>
-      <div style="margin-top:10px;">
-        <div style="background:#D6EDE4;border-radius:100px;height:6px;overflow:hidden;">
-          <div style="width:${barPct}%;background:${color};height:100%;border-radius:100px;"></div>
-        </div>
-        <div style="margin-top:5px;">
-          <span style="font-size:11px;color:#3E5750;font-weight:600;">${barPct}%</span>
-          <span style="font-size:11px;color:#7E988F;float:right;">limit: ${limitLabel}</span>
-        </div>
-      </div>
+      <div style="font-size:12px;color:#3E5750;"><b>${barPct}%</b> of ${limitLabel}</div>
     </div>
   </td>`;
+}
+
+function heroStat_(label, value, color) {
+  return `<td width="50%" valign="bottom">
+    <div style="font-size:13px;color:#9CC4B1;font-weight:500;margin-bottom:6px;">${label}</div>
+    <div style="font-size:36px;font-weight:700;color:${color};line-height:1;">${value}</div>
+  </td>`;
+}
+
+function sectionLabel_(text) {
+  return `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#3E5750;margin:24px 4px 8px;">${text}</div>`;
+}
+
+function linkCard_(title, desc, url) {
+  return `<div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:14px;margin:4px 4px 8px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td>
+        <div style="font-size:14px;color:#0B2018;font-weight:600;">${title}</div>
+        <div style="font-size:13px;color:#3E5750;margin-top:2px;">${desc}</div>
+      </td>
+      <td width="1%" align="right" style="padding-left:12px;"><a href="${url}"
+        style="display:inline-block;white-space:nowrap;background:#00C281;color:#04261B;font-size:13px;font-weight:700;padding:10px 16px;border-radius:100px;text-decoration:none;">Open &#8594;</a></td>
+    </tr></table>
+  </div>`;
 }
 
 function buildReportEmailHtml_(data) {
@@ -412,40 +429,27 @@ function buildReportEmailHtml_(data) {
   const delPct = deletes / REPORT_LIMITS.deletes;
   const storagePct = storage / REPORT_LIMITS.storage;
   const countStr = eventCount !== null ? fmtNum_(eventCount) : 'N/A';
-  const newEventsStr = data.newEvents !== null && data.newEvents !== undefined ? fmtNum_(data.newEvents) : '—';
+  const newEventsStr = data.newEvents !== null && data.newEvents !== undefined ? fmtNum_(data.newEvents) : 'N/A';
 
   return `<!DOCTYPE html><html lang="en"><head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    </head><body style="margin:0;background:#e8f0eb;font-family:'Segoe UI',system-ui,sans-serif;padding:32px 16px;">
-    <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-    <table width="580" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
+    </head><body style="margin:0;padding:0;background:#e8f0eb;font-family:'Segoe UI',system-ui,sans-serif;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#e8f0eb;"><tr><td align="center" style="padding:16px 8px;">
+    <table width="100%" align="center" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;text-align:left;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
 
-    <tr><td style="background:#0B2018;padding:28px 36px 24px;">
-      <table width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td style="color:#00C281;font-size:22px;font-weight:700;letter-spacing:-0.5px;"><span style="color:#fff;">When</span>Free</td>
-        <td align="right"><span style="background:rgba(0,194,129,.15);color:#00C281;font-size:12px;font-weight:600;padding:4px 12px;border-radius:100px;">${dateLabel}</span></td>
+    <tr><td style="background:#0B2018;padding:24px 20px;">
+      <div style="color:#00C281;font-size:22px;font-weight:700;letter-spacing:-0.5px;"><span style="color:#fff;">When</span>Free</div>
+      <div style="color:#fff;font-size:15px;font-weight:600;margin-top:12px;">${dateLabel}</div>
+      <div style="color:#9CC4B1;font-size:13px;margin-top:2px;">Daily DB report, midnight to midnight</div>
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;border-top:1px solid #24402F;"><tr><td colspan="2" style="height:20px;line-height:20px;font-size:0;">&nbsp;</td></tr><tr>
+        ${heroStat_('Total events', countStr, '#fff')}
+        ${heroStat_('New today', newEventsStr, '#00C281')}
       </tr></table>
-      <div style="color:#5A7D6E;font-size:13px;margin-top:6px;">Daily DB Report &mdash; midnight to midnight (IST)</div>
     </td></tr>
 
-    <tr><td style="padding:28px 36px 32px;">
-
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7E988F;margin-bottom:14px;">Database</div>
-      <div style="background:#0B2018;border-radius:12px;padding:20px 22px;margin-bottom:24px;">
-        <table width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td>
-            <div style="font-size:12px;color:#5A7D6E;font-weight:500;margin-bottom:4px;">Total events stored</div>
-            <div style="font-size:42px;font-weight:700;color:#fff;line-height:1;">${countStr}</div>
-            <div style="margin-top:8px;font-size:12px;color:#5A7D6E;font-weight:500;">New today</div>
-            <div style="font-size:28px;font-weight:700;color:#00C281;line-height:1;">${newEventsStr}</div>
-          </td>
-          <td align="right"><a href="https://console.firebase.google.com/project/meteor-meet/firestore"
-            style="background:#00C281;color:#04261B;font-size:12px;font-weight:700;padding:8px 16px;border-radius:100px;text-decoration:none;">Console &#8594;</a></td>
-        </tr></table>
-      </div>
-
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7E988F;margin-bottom:14px;">Daily Operations &amp; Storage</div>
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;"><tr>
+    <tr><td style="padding:0 12px 20px;">
+      ${sectionLabel_('Daily usage')}
+      <table width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
         ${statCard_('Reads', fmtNum_(reads), '50,000', readsPct)}
         ${statCard_('Writes', fmtNum_(writes), '20,000', writesPct)}
       </tr><tr>
@@ -453,59 +457,11 @@ function buildReportEmailHtml_(data) {
         ${statCard_('Storage', fmtBytes_(storage), '1 GB', storagePct)}
       </tr></table>
 
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr>
-        <td style="padding:6px;">
-          <div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:14px 18px;">
-            <table width="100%" cellpadding="0" cellspacing="0"><tr>
-              <td><div style="font-size:12px;color:#3E5750;font-weight:500;">Full usage details</div>
-                  <div style="font-size:12px;color:#7E988F;margin-top:2px;">Reads, writes, and storage over time in Cloud Console</div></td>
-              <td align="right"><a href="https://console.cloud.google.com/firestore/databases/-default-/usage?project=meteor-meet"
-                style="background:#00C281;color:#04261B;font-size:12px;font-weight:700;padding:8px 16px;border-radius:100px;text-decoration:none;white-space:nowrap;">View &#8594;</a></td>
-            </tr></table>
-          </div>
-        </td>
-      </tr></table>
-
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7E988F;margin-bottom:14px;margin-top:8px;">Maintenance</div>
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr>
-        <td style="padding:6px;">
-          <div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:14px 18px;">
-            <table width="100%" cellpadding="0" cellspacing="0"><tr>
-              <td>
-                <div style="font-size:12px;color:#3E5750;font-weight:500;">Expired meeting cleanup</div>
-                <div style="font-size:12px;color:#7E988F;margin-top:2px;">Review and delete expired events from Firestore</div>
-              </td>
-              <td align="right"><a href="${REPORT_CLEANUP_URL}"
-                style="background:#00C281;color:#04261B;font-size:12px;font-weight:700;padding:8px 16px;border-radius:100px;text-decoration:none;white-space:nowrap;">Open &#8594;</a></td>
-            </tr></table>
-          </div>
-        </td>
-      </tr></table>
-
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7E988F;margin-bottom:14px;margin-top:8px;">Email</div>
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr>
-        <td style="padding:6px;">
-          <div style="background:#F4FAF7;border:1px solid #D6EDE4;border-radius:12px;padding:14px 18px;">
-            <table width="100%" cellpadding="0" cellspacing="0"><tr>
-              <td>
-                <div style="font-size:12px;color:#3E5750;font-weight:500;">Transactional emails</div>
-                <div style="font-size:12px;color:#7E988F;margin-top:2px;">Sent via ZeptoMail &mdash; view delivery stats, bounces, and logs</div>
-              </td>
-              <td align="right"><a href="https://zeptomail.zoho.com/zem/927167870#agents/4db6f9fa7dd3976f/processed-emails"
-                style="background:#00C281;color:#04261B;font-size:12px;font-weight:700;padding:8px 16px;border-radius:100px;text-decoration:none;white-space:nowrap;">View &#8594;</a></td>
-            </tr></table>
-          </div>
-        </td>
-      </tr></table>
-
-    </td></tr>
-
-    <tr><td style="background:#F4FAF7;border-top:1px solid #D6EDE4;padding:18px 36px;">
-      <table width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td style="font-size:12px;color:#7E988F;">WhenFree &middot; no-reply@meteor.co.il</td>
-        <td align="right"><a href="https://console.firebase.google.com/project/meteor-meet/firestore"
-          style="font-size:12px;color:#00C281;text-decoration:none;font-weight:600;">Firebase Console &#8594;</a></td>
-      </tr></table>
+      ${sectionLabel_('Quick links')}
+      ${linkCard_('Firestore database', 'Browse stored events', 'https://console.firebase.google.com/project/meteor-meet/firestore')}
+      ${linkCard_('Usage details', 'Reads, writes and storage over time', 'https://console.cloud.google.com/firestore/databases/-default-/usage?project=meteor-meet')}
+      ${linkCard_('Expired meetings', 'Review and delete old events', REPORT_CLEANUP_URL)}
+      ${linkCard_('Email delivery', 'ZeptoMail stats, bounces and logs', 'https://zeptomail.zoho.com/zem/927167870#agents/4db6f9fa7dd3976f/processed-emails')}
     </td></tr>
 
     </table></td></tr></table></body></html>`;
@@ -573,6 +529,7 @@ module.exports = {
   notifyOrganizer,
   dailyReport,
   getYesterdayWindow_,
+  buildReportEmailHtml_,
   fmtNum_,
   fmtBytes_,
   FROM,
