@@ -494,6 +494,8 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);overflo
 .participant-item:hover .p-remove-btn{opacity:1}
 .p-remove-btn:hover{color:#DC2626}
 @media(max-width:640px){.p-remove-btn{opacity:0.45;font-size:22px}}
+.p-name-btn{display:flex;flex-direction:inherit;align-items:center;gap:12px;min-width:0;background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-align:start;cursor:pointer;border-radius:var(--r-pill)}
+.p-name-btn[aria-pressed="true"]{color:var(--accent);font-weight:600}
 .p-dot{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#ffffff;box-shadow:0 2px 8px rgba(10,70,52,0.12)}
 .you-badge{font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent);opacity:0.75;margin-left:2px}
 .people-count{font-size:11px;font-weight:600;background:var(--accent-glow);border:1px solid var(--accent-dim);color:var(--accent);border-radius:10px;padding:1px 7px;letter-spacing:0.03em}
@@ -576,6 +578,12 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);overflo
 }
 .heat-legend{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--muted2);flex-wrap:wrap;justify-content:center}
 .legend-label{display:flex;align-items:center;white-space:nowrap}
+/* One person's times on the grid: the chip takes the heat legend's place. Negative margin = tap area without layout shift */
+.solo-chip{display:none;align-items:center;gap:6px;max-width:100%;min-width:0;background:none;border:none;font-family:var(--font-body);font-size:11.5px;font-weight:600;line-height:15px;color:var(--text);padding:10px;margin:-10px;cursor:pointer}
+.solo-chip .solo-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.solo-chip .solo-x{font-size:15px}
+.grid-top-row.solo .heat-legend{display:none}
+.grid-top-row.solo .solo-chip{display:flex}
 .legend-swatch{width:18px;height:13px;border-radius:4px;border:1px solid var(--border);flex-shrink:0}
 .best-times-section{flex-shrink:0;border-top:1px solid var(--border);padding-top:12px;max-height:35vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding-left:8px;padding-right:8px}
 .bt-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;width:100%;justify-content:center}
@@ -875,6 +883,8 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);overflo
   .creator-nudge{font-size:0.85rem;padding:9px 12px}
   .heat-legend{align-self:stretch;justify-content:center;flex-wrap:nowrap;gap:3px}
   .legend-swatch{width:14px;height:11px}
+  .grid-top-row{scroll-margin-top:69px}
+  .solo-chip{align-self:center}
   .legend-label{font-size:10.5px}
   .sidebar::after{content:'';position:fixed;bottom:0;left:0;right:0;height:56px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;z-index:10;transition:opacity 0.3s}
   body.best-times-visible .sidebar::after{opacity:0}
@@ -1690,6 +1700,7 @@ body.a11y-adhd .a11y-panel{opacity:1 !important;pointer-events:auto !important}
         <span class="legend-swatch" style="background:var(--heat-5)"></span>
         <span class="legend-label" data-i18n="legendEveryone">Everyone</span>
       </div>
+      <button type="button" id="solo-chip" class="solo-chip"><span class="tt-dot" aria-hidden="true"></span><span class="solo-text"></span><span class="solo-x" aria-hidden="true">&times;</span></button>
     </div>
     <div id="tz-header" class="tz-header"></div>
     <div class="grid-scroll">
@@ -1826,6 +1837,7 @@ const LANGS = {
     onboardGotIt:'Got it →', onboardBtnTitle:'Help',
     bestEmpty:'Mark your availability to see best times',
     mobileNotice:'Best experienced on a wider screen', loading:'Loading…',
+    soloTimes:(name)=>`${name}'s times`, soloBack:'Show everyone',
     youBadge:'you', clearBtn:`${_X} Clear my times`,
     removeParticipant:'Remove participant', removeConfirm:(name)=>`Remove "${name}" from this event?`,
     confirmRemove:'Remove', confirmCancel:'Cancel',
@@ -1922,6 +1934,7 @@ const LANGS = {
     onboardGotIt:'הבנתי ←', onboardBtnTitle:'עזרה',
     bestEmpty:'סמן זמינות כדי לראות את הזמנים הטובים ביותר',
     mobileNotice:'מומלץ לצפות במסך רחב יותר', loading:'טוען…',
+    soloTimes:(name)=>`הזמנים של ${name}`, soloBack:'הצג את כולם',
     youBadge:'את/ה', clearBtn:`נקה זמנים ${_X}`,
     removeParticipant:'הסר משתתף', removeConfirm:(name)=>`להסיר את "${name}" מהאירוע?`,
     confirmRemove:'הסר', confirmCancel:'ביטול',
@@ -2018,6 +2031,7 @@ const LANGS = {
     onboardGotIt:'Compris →', onboardBtnTitle:'Aide',
     bestEmpty:'Indiquez vos disponibilités pour voir les meilleurs créneaux',
     mobileNotice:'Meilleure expérience sur un écran plus large', loading:'Chargement…',
+    soloTimes:(name)=>`Créneaux de ${name}`, soloBack:'Afficher tout le monde',
     youBadge:'vous', clearBtn:`${_X} Effacer créneaux`,
     removeParticipant:'Retirer le participant', removeConfirm:(name)=>`Retirer "${name}" de cet événement ?`,
     confirmRemove:'Retirer', confirmCancel:'Annuler',
@@ -2822,6 +2836,7 @@ let liveSeeded = false;
 function subscribeToEvent() {
   if (unsubscribe) unsubscribe();
   liveSeeded = false;
+  soloHover = soloPin = null;
   unsubscribe = db.collection('events').doc(S.eventSlug).onSnapshot(doc => {
     if (!doc.exists) return;
     const data = doc.data();
@@ -2978,24 +2993,71 @@ function heatColor(availCount, totalPeople) {
 }
 
 function renderHeatmap() {
+  if (!allParticipants().length) return;
+  paintCells();
+  renderBestTimes();
+}
+
+// One person's times: pointing at / tabbing to a name in the People list paints only that
+// person's cells. Click or tap pins it (touch has no hover) until the name, the chip or the grid is pressed.
+let soloHover = null, soloPin = null; // participant names
+
+function paintCells() {
   const all = allParticipants();
   const total = all.length;
-  if (!total) return;
+  const solo = all.find(p => p.name === soloHover) || all.find(p => p.name === soloPin);
 
   document.querySelectorAll('.grid-cell').forEach(cell => {
     const id = cell.dataset.id;
-    const count = all.filter(p => p.availability.has(id)).length;
-    const ratio = count / total;
-    const isUser = S.currentUser && S.currentUser.availability.has(id);
-
-    cell.style.background = heatColor(count, total);
+    const on = solo ? solo.availability.has(id) : !!S.currentUser?.availability.has(id);
+    cell.style.background = solo
+      ? (on ? solo.color : 'var(--cell-empty)')
+      : heatColor(all.filter(p => p.availability.has(id)).length, total);
     cell.style.boxShadow = 'none';
-
-    if (isUser) cell.classList.add('user-selected');
-    else cell.classList.remove('user-selected');
+    cell.classList.toggle('user-selected', on);
   });
 
-  renderBestTimes();
+  document.querySelector('.grid-top-row').classList.toggle('solo', !!solo);
+  document.querySelectorAll('.p-name-btn').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.name === soloPin)));
+  if (!solo) return;
+  const chip = document.getElementById('solo-chip');
+  const label = t().soloTimes(solo.name);
+  chip.querySelector('.tt-dot').style.background = solo.color;
+  chip.querySelector('.solo-text').textContent = label;
+  chip.querySelector('.solo-x').hidden = solo.name !== soloPin;
+  chip.setAttribute('aria-label', `${label} - ${t().soloBack}`);
+}
+
+function setSolo(hover, pin) {
+  if (hover === soloHover && pin === soloPin) return;
+  soloHover = hover; soloPin = pin;
+  paintCells();
+}
+
+{ // delegated: the list's rows are rebuilt when people join or leave
+  const list = document.getElementById('participant-list');
+  list.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch' || e.buttons) return; // e.buttons: a grid drag passing over the list
+    const item = e.target.closest('.participant-item');
+    if (item) setSolo(item.dataset.name, soloPin);
+  });
+  list.addEventListener('pointerleave', () => setSolo(null, soloPin));
+  list.addEventListener('focusin', e => {
+    if (e.target.matches('.p-name-btn:focus-visible')) setSolo(e.target.dataset.name, soloPin);
+  });
+  list.addEventListener('focusout', () => setSolo(null, soloPin));
+  list.addEventListener('click', e => {
+    const btn = e.target.closest('.p-name-btn');
+    if (!btn) return;
+    const pin = soloPin === btn.dataset.name ? null : btn.dataset.name;
+    setSolo(pin ? soloHover : null, pin);
+    // Stacked mobile layout: the grid is above the list, usually off-screen
+    if (pin && window.innerWidth <= 640) {
+      document.querySelector('.grid-top-row').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
+  });
+  document.getElementById('solo-chip').addEventListener('click', () => setSolo(null, null));
 }
 
 // ══════════════════════════════════════
@@ -3080,10 +3142,12 @@ let prevBtKeys = new Set(); // "c:r" keys of the best-time cards from the previo
 // Cards are rebuilt on every render, so the glow resumes on each new card at its elapsed time.
 // Inset shadow, not the kit's outward one: .bt-cards has overflow-x:auto, which clips outside shadows.
 let topGlow = null; // {key, start} once fired - never fires again this page session
+function reducedMotion() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.body.classList.contains('a11y-reduced-motion');
+}
 function glowTopCard(card, key, everyone) {
-  if (!topGlow && everyone && liveSeeded &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !document.body.classList.contains('a11y-reduced-motion')) {
+  if (!topGlow && everyone && liveSeeded && !reducedMotion()) {
     topGlow = { key, start: performance.now() };
   }
   if (!topGlow || topGlow.key !== key) return;
@@ -3417,6 +3481,8 @@ let gridDragging = false, gridDragMode = 'add';
 function onGridDown(e) {
   if (!S.currentUser) return;
   e.preventDefault();
+  // Someone's times are pinned: the first press only returns to the heatmap, so no cell is marked by accident
+  if (soloPin) { setSolo(null, null); return; }
   gridDragging = true;
   const id = e.currentTarget.dataset.id;
   gridDragMode = S.currentUser.availability.has(id) ? 'remove' : 'add';
@@ -3566,13 +3632,14 @@ function resumeAsExisting(name) {
 // ══════════════════════════════════════
 // SCREEN B: PARTICIPANT LIST
 // ══════════════════════════════════════
+let prevPHtml = '';
 let prevPNames = new Set(); // names shown in the previous render - only live arrivals animate in
 function renderParticipants() {
   const container = document.getElementById('participant-list');
   const all = allParticipants();
   const prev = prevPNames;
   prevPNames = new Set(all.map(p => p.name));
-  container.innerHTML = all.map(p => {
+  const html = all.map(p => {
     const enter = liveSeeded && !prev.has(p.name);
     const isYou = p.name === S.currentUser?.name;
     const parts = p.name.trim().split(/\s+/);
@@ -3582,18 +3649,25 @@ function renderParticipants() {
     const displayName = lastName ? `${escHtml(first)}<br>${escHtml(lastName)}` : escHtml(first);
     const initials = (parts[0]?.charAt(0) || '') + (parts[1]?.charAt(0) || '');
     const showRemove = S.isCreator && !isYou;
-    const safeName = p.name.replace(/"/g, '&quot;');
-    return `<div class="participant-item${enter ? ' p-enter' : ''}">
-      <span class="p-dot" style="background:${p.color}">${escHtml(initials.toUpperCase())}</span>
-      <span style="line-height:1.2">${displayName}</span>
+    const safeName = escHtml(p.name);
+    return `<div class="participant-item${enter ? ' p-enter' : ''}" data-name="${safeName}">
+      <button type="button" class="p-name-btn" data-name="${safeName}" aria-pressed="false">
+        <span class="p-dot" style="background:${escHtml(p.color)}">${escHtml(initials.toUpperCase())}</span>
+        <span style="line-height:1.2">${displayName}</span>
+      </button>
       ${showRemove ? `<button class="p-remove-btn" data-name="${safeName}" aria-label="${t().removeParticipant}" title="${t().removeParticipant}">&times;</button>` : ''}
       ${isYou ? `<span class="you-badge">${t().youBadge}</span>` : ''}
     </div>${isYou ? `<button class="clear-inline-btn">${t().clearBtn}</button>` : ''}`;
   }).join('');
-  const clearInline = container.querySelector('.clear-inline-btn');
-  if (clearInline) clearInline.addEventListener('click', clearMyTimes);
-  container.querySelectorAll('.p-remove-btn').forEach(btn =>
-    btn.addEventListener('click', () => removeParticipant(btn.dataset.name)));
+  // Snapshots arrive on every cell anyone marks - rebuild only on a real change, or keyboard focus is lost
+  if (html !== prevPHtml) {
+    prevPHtml = html;
+    container.innerHTML = html;
+    const clearInline = container.querySelector('.clear-inline-btn');
+    if (clearInline) clearInline.addEventListener('click', clearMyTimes);
+    container.querySelectorAll('.p-remove-btn').forEach(btn =>
+      btn.addEventListener('click', () => removeParticipant(btn.dataset.name)));
+  }
   const countEl = document.getElementById('people-count');
   if (countEl) countEl.textContent = all.length;
   const mobileCount = document.getElementById('mobile-people-count');
